@@ -24,7 +24,7 @@ An original, made-up game: Moon Souk, a cheerful night market on the moon run by
 - Show one problem at a time with one clear button to fix it.
 
 **A person approves what code cannot judge**
-The price, any amount the AI invented, any number in the text that nothing backs up, the Arabic wording, and the AI's own guesses. Editing something after approval asks again.
+The price, any amount the AI invented, any number in the text that nothing backs up, the Arabic wording, and the AI's own guesses. Editing something after approval asks again. A person can also say no: change the value here, reject it with a reason, or ask the AI for a change. A rejected item keeps the popup a draft, and the spec lists what the AI sent and what the person changed.
 
 **Screen**
 - Left: the brief, live runs, saved results. Center: two phones, English and Arabic, with full right-to-left layout. Right: AI choices, Rules, Approvals, Spec.

@@ -30,7 +30,7 @@ FOLLOW THE BRIEF
 RETURN ONLY JSON, in one of these forms
 {"status":"ok","name":"2 to 4 words","audience":"...","trigger":"...","frequency":"...","tone":"...","blocks":[pieces],"doubts":[]}
 {"status":"cannot","reason":"one friendly sentence","try":["a popup brief close to what they asked","another one"]}
-${current ? `\nTHE POPUP NOW\n${JSON.stringify(current)}\n${problems ? `\nThe checks found these problems. Fix only them and keep the rest the same:\n${problems.map(p => '- ' + p).join('\n')}\n` : '\nThe brief below asks for a change to this popup. Return the whole popup with that change and keep the rest the same.\n'}` : ''}
+${current ? `\nTHE POPUP NOW\n${JSON.stringify(current)}\n${problems ? `\nThe checks or a person found these problems. Fix only them and keep the rest the same:\n${problems.map(p => '- ' + p).join('\n')}\n` : '\nThe brief below asks for a change to this popup. Return the whole popup with that change and keep the rest the same.\n'}` : ''}
 BRIEF
 ${JSON.stringify(brief)}`;
 }

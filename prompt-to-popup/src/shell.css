@@ -79,6 +79,7 @@ textarea, input { width: 100%; font: 16px/1.45 'Readex Pro Variable', sans-serif
 .tok { display: grid; grid-template-columns: 18px 1fr auto; gap: 3px 8px; align-items: center; font-size: 13px; } .tok i { width: 16px; height: 16px; border-radius: 5px; border: 1px solid #8a8fb0; } .tok span:last-of-type, .tok .v { color: var(--soft); }
 .focus { border-radius: 16px; padding: 16px; margin: 10px 0 4px; display: grid; gap: 10px; background: var(--wash); } .focus.b { background: var(--bad-w); } .focus.w { background: var(--wait-w); }
 #view .focus p { color: #1a1b3a; } .focus .row { display: flex; flex-wrap: wrap; gap: 8px; } .focus .ghost { background: #fff; }
+.focus label { font-size: 14px; display: grid; gap: 4px; } .again { display: block; color: #1f45c8; font-weight: 600; min-height: 32px; font-size: 14px; }
 .quote { background: #fff; border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
 .rule { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; } .rule .tag { flex: none; } .rule small { display: block; color: var(--soft); font-size: 13px; } .rule > div { overflow-wrap: anywhere; }
 details { margin-top: 18px; font-size: 14px; } summary { cursor: pointer; min-height: 32px; font-weight: 600; color: #1f45c8; }
