@@ -1,5 +1,7 @@
 # Prompt to popup
 
+[Open it in the browser](https://islamhayba.github.io/game-ui-prototypes/prompt-to-popup/prompt-to-popup.html)
+
 A one-line brief becomes a game popup, made only from a small design system. Code checks it, a person approves it, and the page writes the developer spec.
 
 - **With live AI:** the page must be published as a Claude artifact and opened from a signed-in Claude account. That copy is not part of this repository.

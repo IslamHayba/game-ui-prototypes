@@ -1,5 +1,7 @@
 # One event kit, two games
 
+[Open it in the browser](https://islamhayba.github.io/game-ui-prototypes/event-kit/prototype.html)
+
 Double-click `prototype.html`. It works offline.
 
 Keys: `1` Play, `2` Inspect, `3` Review AI draft, `L` switch language.

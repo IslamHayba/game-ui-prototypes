@@ -1,5 +1,7 @@
 # Design Drift Checker
 
+[Open it in the browser](https://islamhayba.github.io/game-ui-prototypes/drift-checker/drift-checker.html)
+
 Double-click `drift-checker.html`. It works offline.
 
 Left and right arrow keys move between differences.
