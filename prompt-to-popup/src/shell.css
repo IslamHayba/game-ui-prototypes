@@ -40,6 +40,7 @@ textarea, input { width: 100%; font: 16px/1.45 'Readex Pro Variable', sans-serif
 .fit { position: relative; flex: none; }
 .phone { position: absolute; top: 0; left: 0; transform-origin: 0 0; width: 360px; height: 730px; border-radius: 40px; overflow: hidden; background: #0e1f5c; box-shadow: 0 0 0 7px #0b1640, 0 22px 44px rgba(6, 14, 52, .5); font-family: var(--font-ui); }
 .game { position: absolute; inset: 0; background-size: cover; background-position: 50% 0; }
+.scene { position: absolute; inset: 0; background-size: cover; background-position: 50% 0; animation: fade .35s both; }
 .hud { position: absolute; inset-inline: 14px; top: 16px; display: flex; gap: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hud span { display: flex; align-items: center; gap: 4px; padding: 3px 12px 3px 6px; border-radius: 20px; background: #fffbf2; color: #1a1b3a; }
 .hud b { font-weight: 600; }
@@ -47,15 +48,29 @@ textarea, input { width: 100%; font: 16px/1.45 'Readex Pro Variable', sans-serif
 .hud img { width: 24px; height: 24px; object-fit: contain; } .hud span:first-child { margin-inline-end: auto; padding-inline: 12px; }
 .over { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 88px; background: rgba(10, 18, 62, .68); }
 .over.bare { padding: 0; }
+.pay { position: absolute; inset: 0; z-index: 1; display: grid; align-items: end; background: rgba(10, 18, 62, .5); animation: fade .2s both; }
+.pay > div { display: grid; gap: 10px; justify-items: center; align-content: center; min-height: 230px; padding: 18px 24px 26px; border-radius: 28px 28px 0 0; background: #fff; color: #1a1b3a; text-align: center; } .pay.ask > div { animation: rise .3s both; }
+.pay b { font-weight: 600; font-size: 18px; } .pay small { font-size: 14px; color: #565873; } .pay p { margin: 0; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; } .pay p span { display: flex; align-items: center; gap: 4px; } .pay p img { width: 32px; height: 32px; object-fit: contain; }
+.pay button { width: 100%; min-height: 48px; border-radius: 14px; font-weight: 600; background: #eceef6; color: #1a1b3a; } .pay .yes { background: #1a1b3a; color: #fff; } .pay .try { min-height: 44px; background: none; font-size: 14px; font-weight: 400; text-decoration: underline; }
+@keyframes rise { from { transform: translateY(100%) } }
+.pay i { width: 36px; height: 36px; margin-bottom: 8px; border-radius: 50%; border: 4px solid #dfe6ff; border-top-color: #1f45c8; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn) } }
 .over.pop { animation: fade .2s both; }
 .pop .c-frame { animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .pop .c-art { animation: hop .6s .12s cubic-bezier(.2, 1.5, .4, 1) both; }
 .pop .c-rewards li { animation: pop .4s calc(.2s + var(--i, 0) * .07s) cubic-bezier(.2, 1.5, .4, 1) both; }
 .pop li:nth-child(2) { --i: 1 } .pop li:nth-child(3) { --i: 2 } .pop li:nth-child(4) { --i: 3 }
 @keyframes fade { from { opacity: 0 } } @keyframes pop { from { opacity: 0; transform: scale(.7) } } @keyframes hop { from { opacity: 0; transform: translateY(50px) } }
-.toast { position: absolute; inset-inline: 40px; bottom: 60px; display: grid; gap: 12px; justify-items: center; }
+/* Zuzu stands in the middle, so rewards go beside him. Positions match the counter in scene.jpg. */
+.counter { position: absolute; inset-inline: 0; top: 400px; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; }
+.counter li { position: absolute; inset-inline-start: 72px; width: 52px; display: grid; justify-items: center; opacity: 0; } .counter li.on { opacity: 1; animation: land .3s; }
+.counter li:nth-child(2) { inset-inline-start: 236px; } .counter li:nth-child(3) { inset-inline-start: 14px; } .counter li:nth-child(4) { inset-inline-start: 294px; }
+.counter li > span:first-child { width: 52px; height: 52px; } .counter img { width: 100%; height: 100%; object-fit: contain; } .counter bdi { position: absolute; top: -14px; inset-inline-end: -8px; padding: 0 8px; border-radius: 10px; background: #fffbf2; color: #1a1b3a; }
+@keyframes land { 40% { transform: scale(1.15, .85) } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.toast { position: absolute; inset-inline: 40px; bottom: 28px; display: grid; gap: 10px; justify-items: center; }
 .toast b { padding: 10px 18px; border-radius: 16px; background: #fffbf2; color: #1a1b3a; font-weight: 600; text-align: center; animation: pop .35s both; }
-.toast button { padding: 8px 18px; min-height: 44px; border-radius: 16px; background: #ffc83d; color: #1a1b3a; font-weight: 600; }
+.toast button { padding: 8px 18px; min-height: 44px; border-radius: 16px; background: #ffc83d; color: #1a1b3a; font-weight: 600; } .toast .quiet { background: rgba(14, 31, 92, .82); color: #fff; }
 .wait-box { color: #fff; font-weight: 600; display: grid; gap: 14px; justify-items: center; }
 .wait-box i { width: 190px; height: 230px; border-radius: 30px; border: 3px dashed #a9c1ff; animation: breathe 1.4s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .35 } }

@@ -50,25 +50,25 @@ const sayNo = a => { const f = fields(a); return (f.length ? `<p><b>Change it yo
 
 // Phones
 const HAVE = { coins: 4320, gems: 85 };
-// Claimed rewards leave the popup: coins and gems fly to the balance and count up, everything else lands in the stall.
+// Rewards the player now owns leave the popup: coins and gems fly to the balance and count up, everything else lands on the stall counter.
 function collect(phone) {
   const items = block('rewards')?.items || [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const home = phone.getBoundingClientRect(), k = home.width / 360;
   const spot = el => { const b = el.getBoundingClientRect(); return [(b.left + b.width / 2 - home.left) / k, (b.top + b.height / 2 - home.top) / k]; };
   const from = [...phone.querySelectorAll('.c-rewards img')].map(spot);
   return () => items.forEach((it, i) => {
-    const count = phone.querySelector(`[data-have="${it.id}"]`), total = HAVE[it.id] + it.amount;
-    if (calm || !from[i]) { if (count) count.textContent = num(total); return; }
-    const [x, y] = from[i], [tx, ty] = count ? spot(count.previousElementSibling) : [78, 470], many = count ? Math.min(8, it.amount) : 1;
+    const count = phone.querySelector(`[data-have="${it.id}"]`), total = HAVE[it.id] + it.amount, put = phone.querySelector(`[data-put="${it.id}"]`);
+    if (calm || !from[i]) { if (count) count.textContent = num(total); put?.classList.add('on'); return; }
+    const [x, y] = from[i], [tx, ty] = spot(count ? count.previousElementSibling : put.firstElementChild), many = count ? Math.min(8, it.amount) : 1;
     for (let n = 0; n < many; n++) {
       const f = document.createElement('div'), a = n / many * 6.28, out = many > 1 ? 34 : 0; f.className = 'fly'; f.innerHTML = img(it.id); phone.append(f);
       const at = (px, py, size) => `translate(${px}px, ${py}px) scale(${size})`;
       const go = f.animate([
         { transform: at(x, y, 1), opacity: 1, easing: 'cubic-bezier(.2, .8, .4, 1)' },
         { transform: at(x + Math.cos(a) * out, y + Math.sin(a) * out - 16, 1.15), opacity: 1, offset: .35, easing: 'cubic-bezier(.6, 0, .8, .4)' },
-        { transform: at(tx, ty, count ? .5 : .4), opacity: count ? 1 : 0 }], { duration: 900, delay: i * 140 + n * 70, fill: 'both' });
+        { transform: at(tx, ty, count ? .5 : 1), opacity: 1 }], { duration: 900, delay: i * 140 + n * 70, fill: 'both' });
       go.onfinish = () => {
-        f.remove(); if (!count) return;
+        f.remove(); put?.classList.add('on'); if (!count) return;
         count.textContent = num(HAVE[it.id] + Math.round(it.amount * (n + 1) / many));
         count.parentElement.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 180 });
       };
@@ -90,12 +90,55 @@ function mark() {
   const c = tab === 'pieces' ? open : tab === 'rules' ? run?.open?.[0]?.c : tab === 'asks' ? run?.left?.[0]?.c : null;
   if (c) document.querySelectorAll(`.phone [data-c="${c}"]`).forEach(e => e.classList.add(tab === 'rules' ? 'hl-bad' : 'hl'));
 }
-function leave(btn) {
-  const phone = btn.closest('.phone'), ar = phone.lang === 'ar', go = btn.dataset.go, fly = go === 'claim' ? collect(phone) : null;
-  const say = { claim: ['Added to your stall', 'أضفناها إلى دكانك'], buy: ['The store payment opens here', 'تفتح هنا صفحة الدفع'], play: ['Back to the game', 'عودة إلى اللعب'], visit: ['The event opens here', 'تفتح هنا الفعالية'], update: ['The app store opens here', 'يفتح هنا متجر التطبيقات'], ok: ['Popup closed', 'أُغلقت النافذة'] }[go];
+// Stand-in for the phone's own store sheet. Nothing is charged, and it asks for no payment details.
+let buying = null;
+const STORE = {
+  en: { store: 'Store demo', pay: 'Pay', cancel: 'Cancel', free: 'Nothing is charged here', fail: 'Try a failed payment', busy: 'Paying', bad: 'Payment failed', none: 'No charge. Your pack is still here.', again: 'Try again' },
+  ar: { store: 'متجر تجريبي', pay: 'ادفع', cancel: 'إلغاء', free: 'لن يُخصم أي مبلغ هنا', fail: 'جرّب فشل الدفع', busy: 'جارٍ الدفع', bad: 'لم يكتمل الدفع', none: 'لم يُخصم أي مبلغ، وباقتك ما زالت هنا.', again: 'حاول مرة أخرى' }
+};
+function sheet(state) {
+  const { phone, btn } = buying, l = phone.lang, t = STORE[l], usd = block('price')?.usd, price = usd ? ` <bdi dir="ltr">$${usd.toFixed(2)}</bdi>` : '', items = block('rewards')?.items || [];
+  phone.querySelector('.pay')?.remove(); btn.closest('.over').inert = true;
+  phone.insertAdjacentHTML('beforeend', `<div class="pay ${state}"><div role="dialog" aria-label="${t.store}"><small>${t.store}</small>`
+    + (state === 'busy' ? `<i></i><b role="status">${t.busy}${price}</b><small>${t.free}</small>`
+    : state === 'bad' ? `<b role="alert">${t.bad}</b><p>${t.none}</p><button class="yes" data-pay="ask">${t.again}</button><button data-pay="cancel">${t.cancel}</button>`
+    : `<b>${esc(block('title')?.[l] || btn.textContent)}</b><p>${items.map(i => `<span>${img(i.id)}<bdi dir="ltr">×${num(i.amount)}</bdi></span>`).join('')}</p><button class="yes" data-pay="busy">${t.pay}${price}</button><button data-pay="cancel">${t.cancel}</button><small>${t.free}</small><button class="try" data-pay="bad">${t.fail}</button>`) + '</div></div>');
+  phone.querySelector('.pay .yes')?.focus({ preventScroll: true });
+}
+function pay(step, btn) {
+  if (btn) buying = { btn, phone: btn.closest('.phone') };
+  const now = buying, over = now?.btn.closest('.over');
+  if (!now?.btn.isConnected) return;
+  if (step === 'cancel') { now.phone.querySelector('.pay')?.remove(); over.inert = false; now.btn.focus({ preventScroll: true }); buying = null; return; }
+  sheet(step);
+  if (step === 'busy') setTimeout(() => { if (!now.btn.isConnected) return; now.phone.querySelector('.pay')?.remove(); leave(now.btn, true); }, 1100);
+}
+function leave(btn, paid) {
+  const phone = btn.closest('.phone'), ar = phone.lang === 'ar', go = btn.dataset.go, prizes = !!block('rewards'), balance = prizes && block('rewards').items.every(i => i.id in HAVE);
+  if (go === 'buy' && !paid) return pay('ask', btn);
+  // A free popup whose main button only says OK still hands over what it shows. The close button never does.
+  const gives = prizes && (go === 'claim' || go === 'buy' || go === 'ok' && btn.dataset.c === 'primary' && !block('price')), fly = gives ? collect(phone) : null;
+  const say = go === 'buy' ? (balance ? ['Paid. Added to your balance', 'تم الدفع وأضفناها إلى رصيدك'] : prizes ? ['Paid. Added to your stall', 'تم الدفع وأضفناها إلى دكانك'] : ['Paid. Thank you!', 'تم الدفع، شكرًا لك!'])
+    : gives && balance ? ['Added to your balance', 'أضفناها إلى رصيدك']
+    : gives ? ['Added to your stall', 'أضفناها إلى دكانك']
+    : { claim: ['Done!', 'تم!'], play: prizes ? ['Play to earn these rewards', 'العب لتكسب هذه المكافآت'] : ['Back to the game', 'عودة إلى اللعب'], visit: prizes ? ['Earn these rewards at the event', 'اكسب هذه المكافآت في الفعالية'] : ['The event opens here', 'تفتح هنا الفعالية'], update: prizes ? ['Update first, then the rewards arrive', 'حدّث اللعبة أولًا لتصلك المكافآت'] : ['The app store opens here', 'يفتح هنا متجر التطبيقات'], ok: ['Popup closed', 'أُغلقت النافذة'] }[go];
+  const away = go === 'visit' || go === 'update', shut = run.popup.trigger === 'maintenance', stock = gives ? block('rewards').items.filter(i => !(i.id in HAVE)) : [];
   phone.querySelector('.over').remove();
+  // The popup is not the end: the player lands in front of Zuzu's stall, with what they just got on the counter.
+  if (!away) {
+    scene(phone, 'scene');
+    phone.insertAdjacentHTML('beforeend', `<ul class="counter">${stock.map(i => `<li data-put="${i.id}"><span>${img(i.id)}</span><bdi dir="ltr">×${num(i.amount)}</bdi><span class="sr">${KIT.items[i.id][phone.lang]}</span></li>`).join('')}</ul>`);
+  }
+  phone.insertAdjacentHTML('beforeend', `<div class="toast"><b role="status">${(shut && !gives && !away ? ['Your stall is safe', 'دكانك بأمان'] : say)[+ar]}</b>${away || shut ? '' : `<button data-open-stall>${ar ? 'افتح دكانك' : 'Open your stall'}</button>`}<button class="quiet" data-again>${ar ? 'اعرض النافذة من جديد' : 'Show the popup again'}</button></div>`);
+  phone.querySelector('.toast button').focus({ preventScroll: true });
   fly?.();
-  phone.insertAdjacentHTML('beforeend', `<div class="toast"><b role="status">${say[+ar]}</b><button data-again>${ar ? 'اعرضها من جديد' : 'Show it again'}</button></div>`);
+}
+const scene = (phone, id) => ART[id] && phone.querySelector('.hud').insertAdjacentHTML('beforebegin', `<div class="scene" style="background-image:url(${ART[id]})"></div>`);
+function openStall(btn) {
+  const phone = btn.closest('.phone'), ar = phone.lang === 'ar';
+  scene(phone, 'scene-open');
+  phone.querySelector('.toast b').textContent = ar ? 'فتحنا! وصل أول الزبائن' : 'Open! Customers are here';
+  btn.remove(); phone.querySelector('[data-again]').focus({ preventScroll: true });
 }
 
 // Panel
@@ -142,7 +185,7 @@ function spec() {
   return [`# ${p.name}`, `Status: ${ready ? 'approved' : 'draft, ' + status()}`, `Brief: ${run.brief}`, '', '## When it shows', `- Who: ${KIT.audience[p.audience]}`, `- When: ${KIT.trigger[p.trigger]}`, `- How often: ${KIT.frequency[p.frequency]}`, '',
     '## Pieces, top to bottom', `- Frame: tone ${p.tone}, close button always on`, ...p.blocks.map(b => `- ${KIT.components[b.c].name}: ${told(b)}${b.action ? ` (action: ${b.action})` : ''}`), '',
     '## Text', ...TEXTS(p).flatMap(b => [key(b), `  en: ${b.en}`, `  ar: ${b.ar}`]), '',
-    '## Behavior', '- Arabic mirrors the whole popup. Digits, timer and price stay left to right.', '- Focus starts on the main button. Escape and the close button both close it.', '- With reduced motion on, it appears without movement.', ...(block('timer') ? ['- When the timer ends, close the popup and do not show it again.'] : []), ...(block('rewards') && block('primary')?.action === 'claim' ? ['- Claim once. If the connection drops, keep the claim and send it later.'] : []), ...(block('price') ? ['- Take the price from the store, in the player\'s own currency.'] : []), '',
+    '## Behavior', '- Arabic mirrors the whole popup. Digits, timer and price stay left to right.', '- Focus starts on the main button. Escape and the close button both close it.', '- With reduced motion on, it appears without movement.', '- After it closes, the player is at their stall. Coins and gems count up in the balance, other rewards land on the counter. The next step is opening the stall, never another offer.', ...(block('timer') ? ['- When the timer ends, close the popup and do not show it again.'] : []), ...(block('rewards') && block('primary')?.action === 'claim' ? ['- Claim once. If the connection drops, keep the claim and send it later.'] : []), ...(block('price') ? ['- Take the price from the store, in the player\'s own currency.', '- The buy button opens the phone\'s own store sheet. The store draws it, so do not design or copy it.', '- Give the rewards only after the store confirms the payment, once per receipt.', '- If the player cancels or the payment fails, return to the popup. Charge nothing and add nothing.'] : []), '',
     '## Tokens', ...used.map(n => `- ${n}: ${TOKENS[n].value}`), '',
     '## Decisions by a person', ...run.asks.map(a => `- ${run.ok.has(a.key) ? 'Approved' : run.no.has(a.key) ? 'REJECTED' : 'Waiting'}: ${a.title}${a.id.startsWith('doubt') ? ` (${a.text})` : ''}${run.no.get(a.key) ? `. Reason: ${run.no.get(a.key)}` : ''}`), ...changes().map(c => `- ${c.what}: AI had ${c.from ?? 'nothing'}, now ${c.to} (${c.by.toLowerCase()})`), '',
     '## Checks', ...run.results.map(r => `- ${r.found.length ? 'BLOCKED' : 'Pass'}: ${r.label}`)].join('\n');
@@ -224,6 +267,7 @@ async function ask(brief, extra) {
 const clean = () => ({ status: 'ok', ...run.popup, blocks: run.popup.blocks });
 
 // Events
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') ev.target.closest?.('.pay')?.querySelector('[data-pay="cancel"]')?.click(); });
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('button'), d = b?.dataset;
   const piece = ev.target.closest('.phone [data-c]')?.dataset.c;
@@ -236,7 +280,9 @@ document.addEventListener('click', async ev => {
     removed = { was, n: was.length - mine.length }; drawChrome(); $('[data-undo]').focus();
   }
   else if ('undo' in d) { keep(removed.was); removed = null; drawChrome(); $('[data-mine]').focus(); }
+  else if (d.pay) { buying = { phone: b.closest('.phone'), btn: b.closest('.phone').querySelector('.over [data-go="buy"]') }; pay(d.pay); }
   else if (d.go) leave(b);
+  else if ('openStall' in d) openStall(b);
   else if ('again' in d) drawPhones(true);
   else if (d.tab) { tab = d.tab; $('#view').scrollTop = 0; drawPanel(); mark(); $('#view').focus({ preventScroll: true }); }
   else if (d.piece) { open = open === d.piece ? null : d.piece; drawPanel(); mark(); }
