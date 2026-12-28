@@ -4,6 +4,9 @@ let sample = null, aiState = 'wait', busy = null, tab = 'pieces', open = null, f
 let mine = []; try { mine = JSON.parse(localStorage.getItem('p2p-runs') || '[]'); } catch { /* private window */ }
 const time = at => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
 const block = c => run?.popup?.blocks.find(b => b.c === c);
+const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const kept = t => { for (const [k, all] of [['mine', mine], ['saved', SAVED]]) { const i = all.findIndex(r => plain(r.brief) === plain(t)); if (i >= 0) return [k, i]; } };
+let waiting = null, note = '';
 const tag = (cls, icon, t) => `<span class="tag ${cls}">${ICON[icon] || ''}${t}</span>`;
 
 // Take any answer, live or saved, through the same steps.
@@ -109,13 +112,28 @@ function drawPanel() {
   const to = run.open.length ? ['rules', `Fix ${run.open.length} problem${run.open.length > 1 ? 's' : ''}`] : run.left.length ? ['asks', `Review ${run.left.length} approval${run.left.length > 1 ? 's' : ''}`] : ['spec', 'Get the developer spec'];
   $('#next').innerHTML = tab === to[0] || (tab === 'spec') ? '' : `<button class="main" data-tab="${to[0]}">${to[1]}</button>`;
 }
+// Without live AI the button opens a saved result, and says so. It never pretends to build.
+const OFF = () => window.claude ? 'Claude did not connect. Reload this page while signed in to Claude, or pick a saved result below.' : 'This copy has no live AI. Pick a saved result below. Each one goes through every check.';
+const label = () => { $('#build').textContent = waiting ? 'Waiting for Claude' : aiState === 'off' && kept($('#ask').value) ? 'Show saved popup' : 'Build popup'; };
+function say(t) { note = t; $('#hint').textContent = t; label(); }
+function build(brief) {
+  if (aiState === 'on') { say(''); ask(brief); return; }
+  if (aiState === 'wait') { waiting = brief; say('Connecting to Claude. Your popup starts as soon as it is ready.'); return; }
+  const hit = kept(brief);
+  if (!hit) { say(`${window.claude ? 'Claude did not connect' : 'This copy has no live AI'}, so it cannot build a new brief. Pick a saved result below.`); $('#lists').scrollIntoView({ block: 'nearest' }); return; }
+  openKept(...hit); say('This is a saved result, not a new one.');
+}
+function openKept(k, i) {
+  const r = k === 'saved' ? SAVED[i] : k === 'mine' ? mine[i] : BROKEN; waiting = null; note = '';
+  $('#ask').value = k === 'test' ? '' : r.brief; take(r.text, r.brief, { kind: k, at: r.at, prompt: r.prompt });
+}
 function drawChrome() {
   const at = busy ? 1 : !run?.popup ? 0 : run.open.length ? 2 : run.left.length ? 3 : 4;
   [...$('#steps').children].forEach((li, i) => { li.className = i === at ? 'on' : i < at ? 'done' : ''; });
   $('#ai').className = 'tag ' + { on: 'good', off: 'wait', wait: '' }[aiState];
   $('#ai').innerHTML = aiState === 'on' ? ICON.check + 'Live AI ready' : aiState === 'off' ? ICON.minus + 'Live AI is off in this copy' : 'Connecting to AI';
-  $('#build').disabled = !!busy || aiState !== 'on'; $('#change').hidden = !(run?.popup && aiState === 'on') || !!busy;
-  $('#hint').textContent = aiState === 'off' ? 'This copy cannot reach the AI. The saved results below still go through every check.' : '';
+  $('#build').disabled = !!busy; label(); $('#change').hidden = !(run?.popup && aiState === 'on') || !!busy;
+  $('#hint').textContent = note || (aiState === 'off' ? OFF() : '');
   const s = run?.source;
   $('#source').innerHTML = busy ? '' : !s ? '' : (s.kind === 'live' ? tag('good', 'check', `Live from Claude, ${time(s.at)}, took ${s.secs} s`) : s.kind === 'mine' ? tag('wait', 'clock', `Saved from your live run at ${time(s.at)}`) : s.kind === 'test' ? tag('bad', 'stop', 'Planted test, not from AI') : tag('wait', 'clock', 'Saved result, not live')) + (run.edits ? `<span>${run.edits} change${run.edits > 1 ? 's' : ''} since the AI's answer</span>` : '');
   const row = (r, k, i) => `<button data-${k}="${i}" dir="auto" ${s && run.text === r.text ? 'aria-current="true"' : ''}>${esc(r.brief)}</button>`;
@@ -158,8 +176,8 @@ document.addEventListener('click', async ev => {
   const piece = ev.target.closest('.phone [data-c]')?.dataset.c;
   if (piece && piece !== 'frame' && !d?.go) { tab = 'pieces'; open = piece; drawPanel(); mark(); return; }
   if (!b) return;
-  if (b.id === 'build' || b.id === 'change') { const t = $('#ask').value.trim(); if (!t) { $('#hint').textContent = 'Type a brief first. One line is enough.'; $('#ask').focus(); return; } ask(t, b.id === 'change' ? { current: clean() } : undefined); }
-  else if (d.saved || d.mine || d.test) { if (busy) return; const r = d.saved ? SAVED[d.saved] : d.mine ? mine[d.mine] : BROKEN; $('#ask').value = d.test ? '' : r.brief; take(r.text, r.brief, { kind: d.saved ? 'saved' : d.mine ? 'mine' : 'test', at: r.at, prompt: r.prompt }); }
+  if (b.id === 'build' || b.id === 'change') { const t = $('#ask').value.trim(); if (!t) { say('Type a brief first. One line is enough.'); $('#ask').focus(); return; } if (b.id === 'build') build(t); else { say(''); ask(t, { current: clean() }); } }
+  else if (d.saved || d.mine || d.test) { if (!busy) openKept(...(d.saved ? ['saved', +d.saved] : d.mine ? ['mine', +d.mine] : ['test', 0])); }
   else if (d.go) leave(b);
   else if ('again' in d) drawPhones(true);
   else if (d.tab) { tab = d.tab; $('#view').scrollTop = 0; drawPanel(); mark(); $('#view').focus({ preventScroll: true }); }
@@ -178,6 +196,7 @@ document.addEventListener('click', async ev => {
   }
 });
 document.addEventListener('input', ev => {
+  if (ev.target.id === 'ask') { waiting = null; say(aiState === 'off' ? OFF() : ''); return; }
   const l = ev.target.dataset.text; if (!l) return;
   block(open)[l] = ev.target.value; if (!ev.target.dataset.counted) { ev.target.dataset.counted = 1; run.edits++; }
   drawPhones(); review(); drawChrome();
@@ -190,5 +209,6 @@ const watch = new ResizeObserver(fit); watch.observe($('#phones'));
 document.fonts.ready.then(() => { $('#ask').value = SAVED[0].brief; take(SAVED[0].text, SAVED[0].brief, { kind: 'saved' }); });
 (async () => {
   try { sample = (await window.claude?.use('sample')) || null; } catch { sample = null; }
-  aiState = sample ? 'on' : 'off'; drawChrome(); if (run?.popup) drawPanel();
+  aiState = sample ? 'on' : 'off'; const queued = waiting; waiting = null; note = ''; drawChrome(); if (run?.popup) drawPanel();
+  if (queued) build(queued);
 })();
