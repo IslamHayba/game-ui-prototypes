@@ -6,7 +6,8 @@ const time = at => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', m
 const block = c => run?.popup?.blocks.find(b => b.c === c);
 const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const kept = t => { for (const [k, all] of [['mine', mine], ['saved', SAVED]]) { const i = all.findIndex(r => plain(r.brief) === plain(t)); if (i >= 0) return [k, i]; } };
-let waiting = null, note = '';
+let waiting = null, note = '', removed = null;
+const keep = list => { mine = list; try { localStorage.setItem('p2p-runs', JSON.stringify(mine)); } catch { /* private window */ } };
 const tag = (cls, icon, t) => `<span class="tag ${cls}">${ICON[icon] || ''}${t}</span>`;
 
 // Take any answer, live or saved, through the same steps.
@@ -137,7 +138,8 @@ function drawChrome() {
   const s = run?.source;
   $('#source').innerHTML = busy ? '' : !s ? '' : (s.kind === 'live' ? tag('good', 'check', `Live from Claude, ${time(s.at)}, took ${s.secs} s`) : s.kind === 'mine' ? tag('wait', 'clock', `Saved from your live run at ${time(s.at)}`) : s.kind === 'test' ? tag('bad', 'stop', 'Planted test, not from AI') : tag('wait', 'clock', 'Saved result, not live')) + (run.edits ? `<span>${run.edits} change${run.edits > 1 ? 's' : ''} since the AI's answer</span>` : '');
   const row = (r, k, i) => `<button data-${k}="${i}" dir="auto" ${s && run.text === r.text ? 'aria-current="true"' : ''}>${esc(r.brief)}</button>`;
-  $('#lists').innerHTML = (mine.length ? `<h2>Your live runs</h2><p>Kept in this browser.</p>${mine.map((r, i) => row(r, 'mine', i)).join('')}` : '') + `<h2>Saved results</h2><p>Claude wrote these before the demo, from the same prompt.</p>${SAVED.map((r, i) => row(r, 'saved', i)).join('')}<h2>Stress test</h2>${row(BROKEN, 'test', 0)}`;
+  $('#lists').innerHTML = (mine.length ? `<h2>Your live runs</h2><p>Kept in this browser.</p>${mine.map((r, i) => `<div class="own">${row(r, 'mine', i)}<button class="x" data-remove="${i}" aria-label="Remove: ${esc(r.brief)}" title="Remove">${ICON.close}</button></div>`).join('')}${mine.length > 1 ? '<button class="act" data-remove="all">Remove all live runs</button>' : ''}` : '')
+    + (removed ? `<div class="own" role="status"><span>${removed.n > 1 ? removed.n + ' runs' : '1 run'} removed</span><button class="act" data-undo>Undo</button></div>` : '') + `<h2>Saved results</h2><p>Claude wrote these before the demo, from the same prompt.</p>${SAVED.map((r, i) => row(r, 'saved', i)).join('')}<h2>Stress test</h2>${row(BROKEN, 'test', 0)}`;
 }
 function draw(pop) { drawPhones(pop); review(); drawChrome(); drawPanel(); mark(); }
 
@@ -157,7 +159,7 @@ async function ask(brief, extra) {
     busy = null; const secs = Math.max(1, Math.round((Date.now() - started) / 1000));
     const full = extra?.current ? `${extra.problems ? before.brief : before.brief + '. ' + brief}` : brief;
     take(text, full, { kind: 'live', at: Date.now(), secs, prompt });
-    if (!run.error) { mine = [{ brief: full, text, at: Date.now(), prompt }, ...mine].slice(0, 6); try { localStorage.setItem('p2p-runs', JSON.stringify(mine)); } catch { /* private window */ } drawChrome(); }
+    if (!run.error) { removed = null; keep([{ brief: full, text, at: Date.now(), prompt }, ...mine].slice(0, 6)); drawChrome(); }
   } catch (e) {
     busy = null;
     if (e?.code === 'cancelled') run = before;
@@ -178,6 +180,11 @@ document.addEventListener('click', async ev => {
   if (!b) return;
   if (b.id === 'build' || b.id === 'change') { const t = $('#ask').value.trim(); if (!t) { say('Type a brief first. One line is enough.'); $('#ask').focus(); return; } if (b.id === 'build') build(t); else { say(''); ask(t, { current: clean() }); } }
   else if (d.saved || d.mine || d.test) { if (!busy) openKept(...(d.saved ? ['saved', +d.saved] : d.mine ? ['mine', +d.mine] : ['test', 0])); }
+  else if (d.remove) {
+    const was = mine; keep(d.remove === 'all' ? [] : mine.filter((_, i) => i !== +d.remove));
+    removed = { was, n: was.length - mine.length }; drawChrome(); $('[data-undo]').focus();
+  }
+  else if ('undo' in d) { keep(removed.was); removed = null; drawChrome(); $('[data-mine]').focus(); }
   else if (d.go) leave(b);
   else if ('again' in d) drawPhones(true);
   else if (d.tab) { tab = d.tab; $('#view').scrollTop = 0; drawPanel(); mark(); $('#view').focus({ preventScroll: true }); }
