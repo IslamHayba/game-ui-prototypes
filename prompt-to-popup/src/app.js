@@ -49,8 +49,34 @@ const sayNo = a => { const f = fields(a); return (f.length ? `<p><b>Change it yo
 
 
 // Phones
+const HAVE = { coins: 4320, gems: 85 };
+// Claimed rewards leave the popup: coins and gems fly to the balance and count up, everything else lands in the stall.
+function collect(phone) {
+  const items = block('rewards')?.items || [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const home = phone.getBoundingClientRect(), k = home.width / 360;
+  const spot = el => { const b = el.getBoundingClientRect(); return [(b.left + b.width / 2 - home.left) / k, (b.top + b.height / 2 - home.top) / k]; };
+  const from = [...phone.querySelectorAll('.c-rewards img')].map(spot);
+  return () => items.forEach((it, i) => {
+    const count = phone.querySelector(`[data-have="${it.id}"]`), total = HAVE[it.id] + it.amount;
+    if (calm || !from[i]) { if (count) count.textContent = num(total); return; }
+    const [x, y] = from[i], [tx, ty] = count ? spot(count.previousElementSibling) : [78, 470], many = count ? Math.min(8, it.amount) : 1;
+    for (let n = 0; n < many; n++) {
+      const f = document.createElement('div'), a = n / many * 6.28, out = many > 1 ? 34 : 0; f.className = 'fly'; f.innerHTML = img(it.id); phone.append(f);
+      const at = (px, py, size) => `translate(${px}px, ${py}px) scale(${size})`;
+      const go = f.animate([
+        { transform: at(x, y, 1), opacity: 1, easing: 'cubic-bezier(.2, .8, .4, 1)' },
+        { transform: at(x + Math.cos(a) * out, y + Math.sin(a) * out - 16, 1.15), opacity: 1, offset: .35, easing: 'cubic-bezier(.6, 0, .8, .4)' },
+        { transform: at(tx, ty, count ? .5 : .4), opacity: count ? 1 : 0 }], { duration: 900, delay: i * 140 + n * 70, fill: 'both' });
+      go.onfinish = () => {
+        f.remove(); if (!count) return;
+        count.textContent = num(HAVE[it.id] + Math.round(it.amount * (n + 1) / many));
+        count.parentElement.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 180 });
+      };
+    }
+  });
+}
 function drawPhones(pop) {
-  $('#phones').innerHTML = ['en', 'ar'].map(l => `<div class="fit"><div class="phone" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><div class="game" ${ART.bg ? `style="background-image:url(${ART.bg})"` : ''} aria-hidden="true"><div class="hud"><span>${l === 'ar' ? 'المستوى 12' : 'Level 12'}</span><span dir="ltr">${img('coins')}4,320</span><span dir="ltr">${img('gems')}<em style="font-style:normal" data-gems>85</em></span></div></div>`
+  $('#phones').innerHTML = ['en', 'ar'].map(l => `<div class="fit"><div class="phone" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><div class="game" ${ART.bg ? `style="background-image:url(${ART.bg})"` : ''} aria-hidden="true"><div class="hud"><span>${l === 'ar' ? 'المستوى 12' : 'Level 12'}</span><span dir="ltr">${img('coins')}<b data-have="coins">${num(HAVE.coins)}</b></span><span dir="ltr">${img('gems')}<b data-have="gems">${num(HAVE.gems)}</b></span></div></div>`
     + (busy ? `<div class="over bare"><div class="wait-box"><i></i>${l === 'ar' ? 'جارٍ التجهيز' : 'Building'}</div></div>` : run?.popup ? `<div class="over ${pop ? 'pop' : ''} ${block('art') ? '' : 'bare'}">${drawPopup(run.popup, l)}</div>` : '') + `</div></div>`).join('');
   fit(); mark();
 }
@@ -65,10 +91,10 @@ function mark() {
   if (c) document.querySelectorAll(`.phone [data-c="${c}"]`).forEach(e => e.classList.add(tab === 'rules' ? 'hl-bad' : 'hl'));
 }
 function leave(btn) {
-  const phone = btn.closest('.phone'), ar = phone.lang === 'ar', go = btn.dataset.go, gems = block('rewards')?.items.find(i => i.id === 'gems')?.amount;
+  const phone = btn.closest('.phone'), ar = phone.lang === 'ar', go = btn.dataset.go, fly = go === 'claim' ? collect(phone) : null;
   const say = { claim: ['Added to your stall', 'أضفناها إلى دكانك'], buy: ['The store payment opens here', 'تفتح هنا صفحة الدفع'], play: ['Back to the game', 'عودة إلى اللعب'], visit: ['The event opens here', 'تفتح هنا الفعالية'], update: ['The app store opens here', 'يفتح هنا متجر التطبيقات'], ok: ['Popup closed', 'أُغلقت النافذة'] }[go];
   phone.querySelector('.over').remove();
-  if (go === 'claim' && gems) phone.querySelector('[data-gems]').textContent = num(85 + gems);
+  fly?.();
   phone.insertAdjacentHTML('beforeend', `<div class="toast"><b role="status">${say[+ar]}</b><button data-again>${ar ? 'اعرضها من جديد' : 'Show it again'}</button></div>`);
 }
 
