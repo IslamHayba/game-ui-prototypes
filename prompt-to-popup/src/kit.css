@@ -1,0 +1,33 @@
+/* Components. Tokens only: the build stops on a raw color. Logical properties only, so Arabic mirrors by itself. */
+.c-frame { position: relative; inline-size: 316px; padding: 0 var(--space-4) var(--space-4); background: var(--popup-surface); border-radius: var(--radius-popup); color: var(--text-primary); font-family: var(--font-ui); font-size: var(--type-body); line-height: 1.4; text-align: center; display: flex; flex-direction: column; gap: var(--space-3); }
+.c-frame[data-tone="welcome"] { --tone: var(--header-welcome); }
+.c-frame[data-tone="celebrate"] { --tone: var(--header-celebrate); }
+.c-frame[data-tone="offer"] { --tone: var(--header-offer); }
+.c-frame[data-tone="calm"] { --tone: var(--header-calm); }
+.c-frame::before { content: ""; order: -2; display: block; block-size: 72px; margin-inline: calc(-1 * var(--space-4)); margin-block-end: calc(-1 * var(--space-2)); background: var(--tone); border-start-start-radius: var(--radius-popup); border-start-end-radius: var(--radius-popup); }
+.c-close { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); inline-size: var(--size-touch); block-size: var(--size-touch); display: grid; place-items: center; background: var(--popup-surface); color: var(--text-primary); border-radius: var(--radius-control); }
+.c-close svg { inline-size: 18px; block-size: 18px; }
+.c-art { order: -1; block-size: 176px; margin-block-start: -180px; margin-block-end: var(--space-1); display: grid; place-items: end center; align-content: end; pointer-events: none; }
+.c-frame:has(.c-art)::before { block-size: 96px; }
+.c-art img { block-size: 196px; inline-size: 230px; object-fit: contain; object-position: 50% 100%; }
+.c-art[data-id="wave"] img { margin-block-end: -11px; }
+.c-title { font-family: var(--font-display); font-size: var(--type-title); font-weight: 400; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
+:lang(ar) .c-title { line-height: 1.25; }
+.c-body { font-size: var(--type-body); color: var(--text-secondary); text-wrap: pretty; }
+.c-timer { align-self: center; display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--timer-fill); color: var(--timer-label); font-size: var(--type-meta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.c-timer svg { inline-size: 16px; block-size: 16px; }
+.c-rewards { display: flex; justify-content: center; gap: var(--space-2); }
+.c-rewards li { flex: 0 1 86px; display: grid; justify-items: center; align-content: start; padding: var(--space-2) var(--space-1); background: var(--reward-tile); border: 2px solid var(--reward-border); border-radius: var(--radius-tile); font-size: var(--type-meta); line-height: 1.25; color: var(--text-secondary); }
+.c-rewards img { inline-size: 52px; block-size: 52px; object-fit: contain; }
+.c-rewards b { font-size: var(--type-body); font-weight: 600; color: var(--text-primary); }
+.c-days { display: grid; gap: var(--space-1); justify-items: center; font-size: var(--type-meta); font-weight: 600; color: var(--text-secondary); }
+.c-days ol { display: flex; gap: var(--space-1); }
+.c-days li { inline-size: 34px; block-size: 34px; display: grid; place-items: center; border-radius: var(--radius-tile); background: var(--progress-next); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.c-days li[data-s="done"] { background: var(--progress-done); color: var(--progress-done-label); }
+.c-days li[data-s="now"] { background: var(--progress-now); color: var(--text-primary); }
+.c-days svg { inline-size: 18px; block-size: 18px; }
+.c-price { align-self: center; padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--price-fill); color: var(--price-label); font-weight: 700; }
+.c-primary { inline-size: 100%; min-block-size: 54px; padding: var(--space-1) var(--space-3) var(--space-2); border-radius: var(--radius-control); background: var(--action-fill); color: var(--action-label); box-shadow: inset 0 -5px 0 var(--action-edge); font-family: var(--font-display); font-size: var(--type-action); line-height: 1.2; transition: transform .1s, box-shadow .1s; }
+.c-primary:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 var(--action-edge); }
+.c-secondary { inline-size: 100%; min-block-size: var(--size-touch); margin-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); color: var(--text-link); font-size: var(--type-body); font-weight: 600; }
+.c-frame :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

@@ -1,0 +1,194 @@
+// The tool: brief in, phones, review panel, developer spec.
+const $ = s => document.querySelector(s);
+let sample = null, aiState = 'wait', busy = null, tab = 'pieces', open = null, format = 'md', run = null;
+let mine = []; try { mine = JSON.parse(localStorage.getItem('p2p-runs') || '[]'); } catch { /* private window */ }
+const time = at => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+const block = c => run?.popup?.blocks.find(b => b.c === c);
+const tag = (cls, icon, t) => `<span class="tag ${cls}">${ICON[icon] || ''}${t}</span>`;
+
+// Take any answer, live or saved, through the same steps.
+function take(text, brief, source) {
+  const raw = parseAnswer(text);
+  run = { brief, text, source, edits: 0, ok: new Set() }; open = null; tab = 'pieces';
+  if (!raw || (raw.status !== 'cannot' && !Array.isArray(raw.blocks))) run.error = 'The AI answered in a form this tool cannot use, so nothing was drawn.';
+  else if (raw.status === 'cannot') run.cannot = { reason: String(raw.reason || 'This is not a popup brief.').slice(0, 300), tries: (Array.isArray(raw.try) ? raw.try : []).filter(t => typeof t === 'string').slice(0, 3) };
+  else { Object.assign(run, sanitize(raw)); if (!run.popup.blocks.length) { run.popup = null; run.error = 'Nothing in the answer was in the kit, so nothing was drawn.'; } }
+  draw(true);
+}
+function review() {
+  if (!run?.popup) return;
+  const frames = [...document.querySelectorAll('#phones .c-frame')].map(f => [f.closest('[lang]').lang, f]);
+  run.results = [...RULES.map(r => ({ ...r, found: r.run(run.popup) })), ...SCREEN.map(r => { const found = frames.length ? r.run(frames) : []; return { ...r, group: 'Screen', found, value: r.value }; })];
+  run.open = run.results.flatMap(r => r.found.map(f => ({ ...f, rule: r })));
+  run.asks = approvals(run.popup, run.brief, run.doubts); run.left = run.asks.filter(a => !run.ok.has(a.key));
+}
+function edit(fn) { fn(run.popup); run.edits++; }
+
+// Phones
+function drawPhones(pop) {
+  $('#phones').innerHTML = ['en', 'ar'].map(l => `<div class="fit"><div class="phone" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><div class="game" ${ART.bg ? `style="background-image:url(${ART.bg})"` : ''} aria-hidden="true"><div class="hud"><span>${l === 'ar' ? 'المستوى 12' : 'Level 12'}</span><span dir="ltr">${img('coins')}4,320</span><span dir="ltr">${img('gems')}<em style="font-style:normal" data-gems>85</em></span></div></div>`
+    + (busy ? `<div class="over bare"><div class="wait-box"><i></i>${l === 'ar' ? 'جارٍ التجهيز' : 'Building'}</div></div>` : run?.popup ? `<div class="over ${pop ? 'pop' : ''} ${block('art') ? '' : 'bare'}">${drawPopup(run.popup, l)}</div>` : '') + `</div></div>`).join('');
+  fit(); mark();
+}
+function fit() {
+  const box = $('#phones').getBoundingClientRect(), one = innerWidth <= 640;
+  const k = Math.min(1, (box.height - 18) / 730, one ? 1 : (box.width - 44) / 720);
+  document.querySelectorAll('.fit').forEach(f => { f.style.width = 360 * k + 'px'; f.style.height = 730 * k + 'px'; f.firstChild.style.transform = `scale(${k})`; });
+}
+function mark() {
+  document.querySelectorAll('.hl,.hl-bad').forEach(e => e.classList.remove('hl', 'hl-bad'));
+  const c = tab === 'pieces' ? open : tab === 'rules' ? run?.open?.[0]?.c : tab === 'asks' ? run?.left?.[0]?.c : null;
+  if (c) document.querySelectorAll(`.phone [data-c="${c}"]`).forEach(e => e.classList.add(tab === 'rules' ? 'hl-bad' : 'hl'));
+}
+function leave(btn) {
+  const phone = btn.closest('.phone'), ar = phone.lang === 'ar', go = btn.dataset.go, gems = block('rewards')?.items.find(i => i.id === 'gems')?.amount;
+  const say = { claim: ['Added to your stall', 'أضفناها إلى دكانك'], buy: ['The store payment opens here', 'تفتح هنا صفحة الدفع'], play: ['Back to the game', 'عودة إلى اللعب'], visit: ['The event opens here', 'تفتح هنا الفعالية'], update: ['The app store opens here', 'يفتح هنا متجر التطبيقات'], ok: ['Popup closed', 'أُغلقت النافذة'] }[go];
+  phone.querySelector('.over').remove();
+  if (go === 'claim' && gems) phone.querySelector('[data-gems]').textContent = num(85 + gems);
+  phone.insertAdjacentHTML('beforeend', `<div class="toast"><b role="status">${say[+ar]}</b><button data-again>${ar ? 'اعرضها من جديد' : 'Show it again'}</button></div>`);
+}
+
+// Panel
+const TABS = { pieces: 'AI choices', rules: 'Rules', asks: 'Approvals', spec: 'Spec' };
+const swatch = n => { const t = TOKENS[n], color = t.value.startsWith('#'); return `<i ${color ? `style="background:${t.value}"` : 'style="visibility:hidden"'}></i><span>${n}</span><span class="v">${color ? t.from + ' ' + t.value : esc(t.value.replace(/'| Variable|, sans-serif/g, ''))}</span>`; };
+const tokensOf = c => (USES[c] || []).filter(n => !n.startsWith('header.') || n === 'header.' + run.popup.tone);
+const told = b => b.c === 'art' ? KIT.art[b.id] : b.c === 'rewards' ? b.items.map(i => `${num(i.amount)} ${KIT.items[i.id].en.toLowerCase()}`).join(', ') : b.c === 'timer' ? `${b.hours} hours` : b.c === 'days' ? `Day ${b.current} of ${b.total}` : b.c === 'price' ? `$${b.usd.toFixed(2)}` : b.en;
+const VIEW = {
+  pieces() {
+    const p = run.popup, all = new Set(['frame', 'close', ...p.blocks.map(b => b.c)].flatMap(tokensOf));
+    return `<h2>${esc(p.name)}</h2><p>${p.blocks.length} pieces and ${all.size} tokens, all from the kit. Click one to see why and edit it.</p>
+      <div class="facts">${[KIT.audience[p.audience], KIT.trigger[p.trigger], KIT.frequency[p.frequency], `Tone: ${p.tone}`].map(t => `<span class="tag">${t}</span>`).join('')}</div>`
+      + p.blocks.map(b => `<div class="piece"><button data-piece="${b.c}" aria-expanded="${open === b.c}"><b>${KIT.components[b.c].name}</b><span dir="auto">${esc(told(b))}</span></button>${open === b.c ? `<div class="more"><p>${b.by || (b.why ? `AI: ${esc(b.why)}` : 'The AI gave no reason.')}</p>${'en' in b ? `<label for="t-en">English<input id="t-en" data-text="en" value="${esc(b.en)}"></label><label for="t-ar">Arabic<input id="t-ar" data-text="ar" lang="ar" dir="rtl" value="${esc(b.ar)}"></label>` : ''}<div class="tok">${tokensOf(b.c).map(swatch).join('') || ''}</div></div>` : ''}</div>`).join('')
+      + `<details><summary>What the AI sent, untouched</summary><pre>${esc(pretty(run.text))}</pre></details><details><summary>The prompt it got</summary><pre>${esc(run.source.prompt || buildPrompt(run.brief))}</pre></details>`;
+  },
+  rules() {
+    const o = run.open, f = o[0], groups = Map.groupBy ? Map.groupBy(run.results, r => r.group) : run.results.reduce((m, r) => m.set(r.group, [...(m.get(r.group) || []), r]), new Map());
+    return (f ? `<h2>Problem 1 of ${o.length}</h2><div class="focus b"><p><b>${esc(f.rule.label)}</b></p><p>${esc(f.msg)}</p>${f.was ? `<div class="quote" dir="auto">${esc(f.was)}</div>` : ''}<div class="row">${f.fix ? `<button class="main" data-fix>${esc(f.fixLabel)}</button>` : sample ? '<button class="main" data-redo>Ask AI to fix it</button>' : f.c && 'en' in (block(f.c) || {}) ? `<button class="main" data-edit="${f.c}">Edit the text</button>` : '<p>Pick another result, or open the live copy to ask the AI again.</p>'}${f.fix && sample ? '<button class="ghost" data-redo>Ask AI instead</button>' : ''}${!f.fix && sample && f.c && 'en' in (block(f.c) || {}) ? `<button class="ghost" data-edit="${f.c}">Edit the text</button>` : ''}</div></div>`
+      : `<h2>All ${run.results.length} rules pass</h2><p>Code ran these on the AI's answer. The AI does not mark its own work.</p>`)
+      + (run.dropped.length ? `<h3>Left out before drawing</h3>${run.dropped.map(d => `<div class="rule"><div>${esc(d.what)}<small>${esc(d.why)}</small></div>${tag('wait', 'minus', 'Left out')}</div>`).join('')}` : '')
+      + [...groups].map(([g, rs]) => `<h3>${g}</h3>${rs.map(r => `<div class="rule"><div>${esc(r.label)}${r.value ? `<small>${r.value}</small>` : ''}</div>${r.found.length ? tag('bad', 'stop', 'Blocked') : tag('good', 'check', 'Pass')}</div>`).join('')}`).join('');
+  },
+  asks() {
+    const a = run.left[0], done = run.asks.length - run.left.length, txt = a && ['arabic'].includes(a.id) || a?.id.startsWith('claim-');
+    return (a ? `<h2>Approval ${done + 1} of ${run.asks.length}</h2><p>Code cannot judge these. A person has to.</p><div class="focus w"><p><b>${a.title}</b></p><p>${esc(a.text)}</p>${a.id === 'arabic' ? `<div class="quote" lang="ar" dir="rtl">${TEXTS(run.popup).map(b => esc(b.ar)).join('<br>')}</div>` : ''}<div class="row"><button class="main" data-ok>Approve</button>${txt ? `<button class="ghost" data-edit="${a.c}">Edit the text</button>` : ''}</div></div>`
+      : `<h2>Approved</h2><p>A person has checked everything that code cannot.</p>`)
+      + run.asks.map(x => `<div class="rule"><div>${x.title}${x.id.startsWith('doubt') ? `<small>${esc(x.text)}</small>` : ''}</div>${run.ok.has(x.key) ? tag('good', 'check', 'Approved') : tag('wait', 'person', 'Waiting')}</div>`).join('');
+  },
+  spec() {
+    const ready = !run.open.length && !run.left.length;
+    return `<h2>Developer spec</h2>${ready ? tag('good', 'check', 'Approved, ready to build') : tag('wait', 'person', `Draft: ${status()}`)}
+      <div class="seg"><button class="ghost" data-format="md" aria-pressed="${format === 'md'}">Spec</button><button class="ghost" data-format="json" aria-pressed="${format === 'json'}">Data for the game</button></div>
+      <button class="main" data-copy style="width:100%">Copy ${format === 'md' ? 'spec' : 'data'}</button><pre id="spec">${esc(spec())}</pre>`;
+  }
+};
+const pretty = t => { const v = parseAnswer(t); return v ? JSON.stringify(v, null, 1) : t; };
+const status = () => [run.open.length && `${run.open.length} problem${run.open.length > 1 ? 's' : ''}`, run.left.length && `${run.left.length} approval${run.left.length > 1 ? 's' : ''}`].filter(Boolean).join(' and ') + ' left';
+function spec() {
+  const p = run.popup, id = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'popup', ready = !run.open.length && !run.left.length, key = b => `popup.${id}.${b.c}`;
+  if (format === 'json') return JSON.stringify({ id, approved: ready, tone: p.tone, audience: p.audience, trigger: p.trigger, frequency: p.frequency, blocks: p.blocks.map(({ why, by, en, ar, ...b }) => (en !== undefined ? { ...b, text: key({ c: b.c }) } : b)), strings: { en: Object.fromEntries(TEXTS(p).map(b => [key(b), b.en])), ar: Object.fromEntries(TEXTS(p).map(b => [key(b), b.ar])) } }, null, 2);
+  const used = [...new Set(['frame', 'close', ...p.blocks.map(b => b.c)].flatMap(tokensOf))];
+  return [`# ${p.name}`, `Status: ${ready ? 'approved' : 'draft, ' + status()}`, `Brief: ${run.brief}`, '', '## When it shows', `- Who: ${KIT.audience[p.audience]}`, `- When: ${KIT.trigger[p.trigger]}`, `- How often: ${KIT.frequency[p.frequency]}`, '',
+    '## Pieces, top to bottom', `- Frame: tone ${p.tone}, close button always on`, ...p.blocks.map(b => `- ${KIT.components[b.c].name}: ${told(b)}${b.action ? ` (action: ${b.action})` : ''}`), '',
+    '## Text', ...TEXTS(p).flatMap(b => [key(b), `  en: ${b.en}`, `  ar: ${b.ar}`]), '',
+    '## Behavior', '- Arabic mirrors the whole popup. Digits, timer and price stay left to right.', '- Focus starts on the main button. Escape and the close button both close it.', '- With reduced motion on, it appears without movement.', ...(block('timer') ? ['- When the timer ends, close the popup and do not show it again.'] : []), ...(block('rewards') && block('primary')?.action === 'claim' ? ['- Claim once. If the connection drops, keep the claim and send it later.'] : []), ...(block('price') ? ['- Take the price from the store, in the player\'s own currency.'] : []), '',
+    '## Tokens', ...used.map(n => `- ${n}: ${TOKENS[n].value}`), '',
+    '## Checks', ...run.results.map(r => `- ${r.found.length ? 'BLOCKED' : 'Pass'}: ${r.label}`)].join('\n');
+}
+function drawPanel() {
+  const v = $('#view'), top = v.scrollTop;
+  if (busy) { $('#tabs').innerHTML = ''; $('#next').innerHTML = ''; return; }
+  if (!run?.popup) {
+    $('#tabs').innerHTML = ''; $('#next').innerHTML = '';
+    v.innerHTML = run?.cannot ? `<h2>No popup for this one</h2><p dir="auto">${esc(run.cannot.reason)}</p>${run.cannot.tries.length ? `<h3>Try one of these</h3><div class="row" style="display:grid;gap:8px">${run.cannot.tries.map(t => `<button class="ghost" data-use="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}`
+      : `<h2>${esc(run.error)}</h2><div class="focus w"><p>${run.why || 'Bad answers happen. The tool shows them instead of guessing.'}</p>${sample && run.brief ? '<div class="row"><button class="main" data-retry>Try again</button></div>' : ''}</div>${run.text ? `<details open><summary>What the AI sent, untouched</summary><pre>${esc(run.text)}</pre></details>` : ''}`;
+    return;
+  }
+  const n = { rules: [run.open.length, 'bad'], asks: [run.left.length, 'wait'] };
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${t}${n[k]?.[0] ? `<span class="${n[k][1]}">${n[k][0]}</span>` : ''}</button>`).join('');
+  v.innerHTML = VIEW[tab](); v.scrollTop = top;
+  const to = run.open.length ? ['rules', `Fix ${run.open.length} problem${run.open.length > 1 ? 's' : ''}`] : run.left.length ? ['asks', `Review ${run.left.length} approval${run.left.length > 1 ? 's' : ''}`] : ['spec', 'Get the developer spec'];
+  $('#next').innerHTML = tab === to[0] || (tab === 'spec') ? '' : `<button class="main" data-tab="${to[0]}">${to[1]}</button>`;
+}
+function drawChrome() {
+  const at = busy ? 1 : !run?.popup ? 0 : run.open.length ? 2 : run.left.length ? 3 : 4;
+  [...$('#steps').children].forEach((li, i) => { li.className = i === at ? 'on' : i < at ? 'done' : ''; });
+  $('#ai').className = 'tag ' + { on: 'good', off: 'wait', wait: '' }[aiState];
+  $('#ai').innerHTML = aiState === 'on' ? ICON.check + 'Live AI ready' : aiState === 'off' ? ICON.minus + 'Live AI is off in this copy' : 'Connecting to AI';
+  $('#build').disabled = !!busy || aiState !== 'on'; $('#change').hidden = !(run?.popup && aiState === 'on') || !!busy;
+  $('#hint').textContent = aiState === 'off' ? 'This copy cannot reach the AI. The saved results below still go through every check.' : '';
+  const s = run?.source;
+  $('#source').innerHTML = busy ? '' : !s ? '' : (s.kind === 'live' ? tag('good', 'check', `Live from Claude, ${time(s.at)}, took ${s.secs} s`) : s.kind === 'mine' ? tag('wait', 'clock', `Saved from your live run at ${time(s.at)}`) : s.kind === 'test' ? tag('bad', 'stop', 'Planted test, not from AI') : tag('wait', 'clock', 'Saved result, not live')) + (run.edits ? `<span>${run.edits} change${run.edits > 1 ? 's' : ''} since the AI's answer</span>` : '');
+  const row = (r, k, i) => `<button data-${k}="${i}" dir="auto" ${s && run.text === r.text ? 'aria-current="true"' : ''}>${esc(r.brief)}</button>`;
+  $('#lists').innerHTML = (mine.length ? `<h2>Your live runs</h2><p>Kept in this browser.</p>${mine.map((r, i) => row(r, 'mine', i)).join('')}` : '') + `<h2>Saved results</h2><p>Claude wrote these before the demo, from the same prompt.</p>${SAVED.map((r, i) => row(r, 'saved', i)).join('')}<h2>Stress test</h2>${row(BROKEN, 'test', 0)}`;
+}
+function draw(pop) { drawPhones(pop); review(); drawChrome(); drawPanel(); mark(); }
+
+// Live AI
+const WHY = { rate_limited: 'Claude is busy or your usage limit is reached. Wait a minute, or use a saved result.', refused: 'Claude declined this brief. Try different words.', session_expired: 'Sign in to Claude again, then retry.', invalid_request: 'Claude did not accept the request. Try again or use a saved result.', empty_completion: 'Claude sent nothing back. Try a simpler brief.' };
+async function ask(brief, extra) {
+  if (!sample || busy) return;
+  const prompt = buildPrompt(brief, extra), started = Date.now(), before = run, ctl = new AbortController(); let got = '';
+  busy = ctl; draw();
+  const show = () => {
+    const seen = [...got.matchAll(/"c"\s*:\s*"(\w+)"/g)].map(m => KIT.components[m[1]]?.name || m[1]);
+    $('#view').innerHTML = `<h2>${extra?.problems ? 'Claude is fixing it' : 'Claude is choosing pieces'}</h2><p>${Math.round((Date.now() - started) / 1000)} seconds</p>${seen.map(x => `<div class="rule"><div>${esc(x)}</div>${tag('good', 'check', 'Picked')}</div>`).join('') || '<p>The first time, Claude asks for permission. Choose Allow.</p>'}<div class="row" style="margin-top:14px"><button class="ghost" data-stop>Stop</button></div>`;
+  };
+  show(); const tick = setInterval(() => { const t = $('#view p'); if (t) t.textContent = `${Math.round((Date.now() - started) / 1000)} seconds`; }, 1000);
+  try {
+    const { text } = await sample(prompt, { signal: ctl.signal, cache: false, onText: u => { got = u.text; show(); } });
+    busy = null; const secs = Math.max(1, Math.round((Date.now() - started) / 1000));
+    const full = extra?.current ? `${extra.problems ? before.brief : before.brief + '. ' + brief}` : brief;
+    take(text, full, { kind: 'live', at: Date.now(), secs, prompt });
+    if (!run.error) { mine = [{ brief: full, text, at: Date.now(), prompt }, ...mine].slice(0, 6); try { localStorage.setItem('p2p-runs', JSON.stringify(mine)); } catch { /* private window */ } drawChrome(); }
+  } catch (e) {
+    busy = null;
+    if (e?.code === 'cancelled') run = before;
+    else {
+      if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e?.code)) { sample = null; aiState = 'off'; }
+      run = { brief, text: e?.text || '', source: null, edits: 0, ok: new Set(), error: 'The AI did not answer', why: WHY[e?.code] || (sample ? 'The connection failed. Try again, or use a saved result.' : 'This page is not allowed to use Claude here. Reload and allow it, or use a saved result.') };
+    }
+    draw();
+  } finally { clearInterval(tick); }
+}
+const clean = () => ({ status: 'ok', ...run.popup, blocks: run.popup.blocks });
+
+// Events
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'), d = b?.dataset;
+  const piece = ev.target.closest('.phone [data-c]')?.dataset.c;
+  if (piece && piece !== 'frame' && !d?.go) { tab = 'pieces'; open = piece; drawPanel(); mark(); return; }
+  if (!b) return;
+  if (b.id === 'build' || b.id === 'change') { const t = $('#ask').value.trim(); if (!t) { $('#hint').textContent = 'Type a brief first. One line is enough.'; $('#ask').focus(); return; } ask(t, b.id === 'change' ? { current: clean() } : undefined); }
+  else if (d.saved || d.mine || d.test) { if (busy) return; const r = d.saved ? SAVED[d.saved] : d.mine ? mine[d.mine] : BROKEN; $('#ask').value = d.test ? '' : r.brief; take(r.text, r.brief, { kind: d.saved ? 'saved' : d.mine ? 'mine' : 'test', at: r.at, prompt: r.prompt }); }
+  else if (d.go) leave(b);
+  else if ('again' in d) drawPhones(true);
+  else if (d.tab) { tab = d.tab; $('#view').scrollTop = 0; drawPanel(); mark(); $('#view').focus({ preventScroll: true }); }
+  else if (d.piece) { open = open === d.piece ? null : d.piece; drawPanel(); mark(); }
+  else if (d.edit) { tab = 'pieces'; open = d.edit; drawPanel(); mark(); $('#t-ar')?.focus(); }
+  else if ('fix' in d) { edit(run.open[0].fix); draw(); }
+  else if ('ok' in d) { run.ok.add(run.left[0].key); review(); drawChrome(); drawPanel(); mark(); }
+  else if ('redo' in d) ask(run.brief, { current: clean(), problems: run.open.map(o => o.msg) });
+  else if ('retry' in d) ask(run.brief);
+  else if ('stop' in d) busy?.abort();
+  else if (d.use) { $('#ask').value = d.use; if (sample) ask(d.use); else $('#ask').focus(); }
+  else if (d.format) { format = d.format; drawPanel(); }
+  else if ('copy' in d) {
+    try { await navigator.clipboard.writeText(spec()); b.textContent = 'Copied'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('#spec')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected. Press Ctrl or Cmd + C'; }
+  }
+});
+document.addEventListener('input', ev => {
+  const l = ev.target.dataset.text; if (!l) return;
+  block(open)[l] = ev.target.value; if (!ev.target.dataset.counted) { ev.target.dataset.counted = 1; run.edits++; }
+  drawPhones(); review(); drawChrome();
+});
+document.addEventListener('change', ev => { if (ev.target.dataset.text) setTimeout(() => { if (!document.activeElement?.dataset?.text) drawPanel(); }, 150); });
+$('#ask').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#build').click(); });
+setInterval(() => document.querySelectorAll('[data-h]').forEach(e => { e.textContent = clock(+e.dataset.h); }), 1000);
+const watch = new ResizeObserver(fit); watch.observe($('#phones'));
+
+document.fonts.ready.then(() => { $('#ask').value = SAVED[0].brief; take(SAVED[0].text, SAVED[0].brief, { kind: 'saved' }); });
+(async () => {
+  try { sample = (await window.claude?.use('sample')) || null; } catch { sample = null; }
+  aiState = sample ? 'on' : 'off'; drawChrome(); if (run?.popup) drawPanel();
+})();

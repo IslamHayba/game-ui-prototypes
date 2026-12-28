@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One event kit, two games</title>
+<meta name="claude:search" content="Interactive design system prototype for mobile game live events. Two made-up games, Dana Deep and Scrap Comet, share the same components with different tokens, in English and Arabic. Play the event, inspect a component for handoff, or run checks on a flawed AI draft.">
+<style>/*FONTS*/</style>
+<style>/*TOKENS_CSS*/</style>
+<style id="css-components">/*COMPONENTS*/</style>
+<style>/*DRAFT*/</style>
+<style>/*SHELL*/</style>
+</head>
+<body data-mode="play">
+<header class="bar">
+  <h1>One event kit, two games</h1>
+  <nav class="seg" id="modes" aria-label="Mode">
+    <button data-mode="play">Play</button><button data-mode="inspect">Inspect</button><button data-mode="review">Review AI draft</button>
+  </nav>
+  <div class="bar-end">
+    <div class="seg" id="games" role="group" aria-label="Game to review">
+      <button data-g="dana">Dana Deep</button><button data-g="comet">Scrap Comet</button>
+    </div>
+    <div class="seg" id="langs" role="group" aria-label="Language">
+      <button data-l="en">English</button><button data-l="ar" lang="ar">العربية</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="bay" id="bay0"></section>
+  <section class="bay" id="bay1"></section>
+  <aside id="panel" aria-live="off"></aside>
+</main>
+<div id="lab" aria-hidden="true" inert></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

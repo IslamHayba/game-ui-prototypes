@@ -1,0 +1,31 @@
+{
+  "game": { "name": "Moon Souk", "about": "a cheerful night market on the moon, run by a small fennec fox called Zuzu. Players run a stall, trade and decorate" },
+  "tones": { "welcome": "warm greetings, gifts", "celebrate": "wins, streaks, new events", "offer": "anything with a price", "calm": "outages, apologies, updates" },
+  "components": {
+    "art":       { "name": "Hero art", "max": 1, "shape": "{\"c\":\"art\",\"id\":ART,\"why\":TEXT}", "use": "One picture on top of the popup", "keys": ["id"] },
+    "title":     { "name": "Title", "max": 1, "required": true, "shape": "{\"c\":\"title\",\"en\":TEXT,\"ar\":TEXT,\"why\":TEXT}", "use": "2 to 5 words", "keys": ["en", "ar"] },
+    "body":      { "name": "Body text", "max": 1, "shape": "{\"c\":\"body\",\"en\":TEXT,\"ar\":TEXT,\"why\":TEXT}", "use": "One or two short sentences, 80 characters at most", "keys": ["en", "ar"] },
+    "timer":     { "name": "Timer", "max": 1, "shape": "{\"c\":\"timer\",\"hours\":1 to 336,\"why\":TEXT}", "use": "Only when something really ends", "keys": ["hours"] },
+    "rewards":   { "name": "Reward row", "max": 1, "shape": "{\"c\":\"rewards\",\"items\":[{\"id\":ITEM,\"amount\":NUMBER}],\"why\":TEXT}", "use": "1 to 4 different items", "keys": ["items"] },
+    "days":      { "name": "Day track", "max": 1, "shape": "{\"c\":\"days\",\"total\":2 to 7,\"current\":NUMBER,\"why\":TEXT}", "use": "Login streaks and day by day events. The reward row then shows what one day pays", "keys": ["total", "current"] },
+    "price":     { "name": "Price", "max": 1, "shape": "{\"c\":\"price\",\"usd\":NUMBER,\"why\":TEXT}", "use": "Only for paid packs", "keys": ["usd"] },
+    "primary":   { "name": "Main button", "max": 1, "required": true, "shape": "{\"c\":\"primary\",\"en\":TEXT,\"ar\":TEXT,\"action\":ACTION,\"why\":TEXT}", "use": "1 to 3 words", "keys": ["en", "ar", "action"] },
+    "secondary": { "name": "Quiet button", "max": 1, "shape": "{\"c\":\"secondary\",\"en\":TEXT,\"ar\":TEXT,\"action\":ACTION,\"why\":TEXT}", "use": "Optional second way forward. A close button is always there already", "keys": ["en", "ar", "action"] }
+  },
+  "art": { "wave": "Zuzu waves hello", "chest": "Zuzu hugs a full treasure chest", "sleep": "Zuzu asleep on carpets", "fly": "Zuzu flies in with parcels", "trophy": "Zuzu lifts a star trophy", "stall": "a full market stall, no character" },
+  "items": {
+    "gems":    { "en": "Moon gems", "ar": "جواهر القمر", "about": "premium currency" },
+    "coins":   { "en": "Coins", "ar": "عملات", "about": "everyday currency" },
+    "tea":     { "en": "Mint tea", "ar": "شاي بالنعناع", "about": "refills energy" },
+    "crate":   { "en": "Mystery crate", "ar": "صندوق مفاجآت", "about": "a random decoration" },
+    "key":     { "en": "Gold key", "ar": "مفتاح ذهبي", "about": "opens a new stall" },
+    "lantern": { "en": "Blue lantern", "ar": "فانوس أزرق", "about": "stall decoration" },
+    "carpet":  { "en": "Fast carpet", "ar": "بساط سريع", "about": "speeds up deliveries" },
+    "ticket":  { "en": "Star ticket", "ar": "تذكرة نجمة", "about": "entry to an event" }
+  },
+  "actions": { "claim": "collect free rewards", "play": "go and play", "buy": "pay the price", "visit": "open an event or shop", "update": "update the app", "ok": "understood, close" },
+  "audience": { "all": "All players", "new": "New players", "returning": "Returning players", "payers": "Players who bought before" },
+  "trigger": { "app-open": "When the game opens", "level-up": "After a level up", "event-start": "When an event starts", "purchase": "After a purchase", "maintenance": "Around maintenance" },
+  "frequency": { "once": "One time only", "daily": "Once a day", "every-open": "Every time the game opens" },
+  "rules": { "gemCap": 1000 }
+}

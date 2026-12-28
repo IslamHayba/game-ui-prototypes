@@ -1,0 +1,151 @@
+/* Dive complete screen. Edit anything here and the checker measures it again. */
+.screen {
+  position: relative;
+  inline-size: 375px;
+  block-size: 667px;
+  overflow: hidden;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--type-body);
+  line-height: var(--line-body);
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  block-size: 260px;
+  padding: var(--space-3) var(--space-3);
+  background: var(--art) 50% 50% / cover;
+}
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+}
+.wallet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: var(--size-touch);
+  padding: 0 var(--space-4);
+  background: #FFFDF8;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+.sheet {
+  position: relative;
+  block-size: 431px;
+  margin-block-start: -24px;
+  padding: var(--space-5) var(--space-4);
+  background: var(--surface-canvas);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  text-align: center;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: var(--type-title);
+  line-height: var(--line-title);
+  font-weight: 400;
+}
+.line {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.rewards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+.card {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) var(--space-1);
+  background: var(--surface-raised);
+  border: var(--stroke-card) solid var(--border-hairline);
+  border-radius: 10px;
+}
+.card .art {
+  inline-size: 52px;
+  block-size: 52px;
+}
+.amount {
+  font-size: var(--type-amount);
+  font-weight: 700;
+}
+.label {
+  color: var(--text-secondary);
+  font-size: var(--type-meta);
+  line-height: var(--line-meta);
+}
+.goal {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-radius: var(--radius-card);
+}
+.goal-row {
+  display: flex;
+  justify-content: space-between;
+}
+.goal-name {
+  font-weight: 600;
+}
+.goal-count {
+  color: var(--text-accent);
+  font-weight: 600;
+}
+.bar {
+  position: relative;
+  block-size: 10px;
+  margin-block-start: var(--space-2);
+  background: var(--progress-track);
+  border-radius: var(--radius-control);
+}
+.bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  inline-size: 75%;
+  block-size: 10px;
+  background: var(--progress-fill);
+  border-radius: var(--radius-control);
+}
+.claim {
+  inline-size: 100%;
+  block-size: var(--size-cta);
+  margin-block-start: var(--space-4);
+  background: #EE5A6F;
+  color: var(--action-label);
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 -4px 0 var(--action-edge);
+  font-size: var(--type-action);
+  font-weight: 700;
+}
+.again {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  inline-size: 100%;
+  block-size: var(--size-touch);
+  margin-block-start: var(--space-1);
+  color: var(--text-accent);
+  font-weight: 600;
+}
+.hint {
+  color: var(--text-secondary);
+  font-size: var(--type-meta);
+  line-height: var(--line-meta);
+}
+.icon {
+  inline-size: 20px;
+  block-size: 20px;
+}
+[dir="rtl"] .arrow {
+  transform: scaleX(-1);
+}

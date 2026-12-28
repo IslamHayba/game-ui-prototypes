@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Drift Checker</title>
+<meta name="claude:search" content="Interactive design QA tool. It measures a coded mobile game screen against its design spec, marks every mismatch on the screen, and lets you fix the code or keep it and update the design. English and Arabic, with an overlay slider and a live CSS editor.">
+<style>/*FONTS*/</style>
+<style>/*TOKENS_CSS*/</style>
+<style>/*SHELL*/</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Design Drift Checker</h1>
+  <div class="seg" id="views" role="group" aria-label="View"><button data-v="side">Side by side</button><button data-v="over">Overlay</button></div>
+  <div class="seg" id="langs" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="ar" lang="ar">العربية</button></div>
+  <div class="bar-end"><button class="btn alt" id="undo">Undo</button><button class="btn alt" id="reset">Start again</button></div>
+</header>
+<main data-view="side">
+  <section class="stage">
+    <div class="bay" id="bayD"><p class="cap"><b>Design</b> From a prepared spec file, not live Figma</p><div class="fit"><div id="design"></div></div></div>
+    <div class="bay" id="bayC"><p class="cap"><b><span class="both">Design over </span>Code</b> Prepared example with planted mistakes</p><div class="fit"><div id="code"></div><div id="ghost" aria-hidden="true"></div><i id="wipe" aria-hidden="true"></i></div></div>
+    <label class="slide"><span>Design</span><input type="range" id="slider" min="0" max="100" value="50" aria-label="Move the line between design and code"><span>Code</span></label>
+    <div id="marks"></div>
+  </section>
+  <aside>
+    <div class="seg tabs" id="tabs" role="group" aria-label="Panel"><button data-t="diff">Differences</button><button data-t="css">Edit the code</button></div>
+    <div id="panel"></div>
+    <div id="editor" hidden>
+      <p>Change any value, for example a color or a gap. The checker measures the screen again as you type.</p>
+      <div class="ed"><pre id="nums" aria-hidden="true"></pre><textarea id="css" spellcheck="false" wrap="off" aria-label="screen.css"></textarea></div>
+      <p id="edstate" role="status"></p>
+    </div>
+  </aside>
+</main>
+<div class="lab" id="labEn" aria-hidden="true" inert></div>
+<div class="lab" id="labAr" aria-hidden="true" inert></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

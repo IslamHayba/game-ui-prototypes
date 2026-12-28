@@ -1,0 +1,7 @@
+/* Planted mistakes for the prepared AI draft. Each class is one mistake; removing it is the fix. */
+.b-contrast .c-mission .meta > span:first-child, .b-contrast .line { color: var(--border-hairline); }
+.phone.b-offtoken .c-button:not([aria-disabled]) { background: linear-gradient(135deg, #6d28d9, #a21caf); color: #ffffff; border-radius: 11px; box-shadow: none; }
+.phone.b-target .c-mission .c-button { min-block-size: 28px; }
+.b-rtl .c-progress .fill { inset-inline: auto; left: 0; }
+.b-rtl .name, .b-rtl .line { text-align: left; }
+[dir="rtl"].b-rtl .flip { transform: none; }
